@@ -80,6 +80,16 @@ footer{padding:28px 15px;text-align:center;background:#efe3d1;color:#8a7658;font
 .quote-dark{background:#fffaf11a;border-color:#d8c49c66;box-shadow:none}
 .quote-dark .arabic{color:#fff3dd}.quote-dark .translation{color:#f0dfc2}.quote-dark .reference{color:#e1cda8}
 
+
+/* Floating nasheed player */
+.music-control{position:fixed;right:18px;bottom:18px;z-index:55;display:none;align-items:center;gap:9px;padding:10px 15px 10px 11px;border:1px solid #b49460;border-radius:999px;background:linear-gradient(135deg,#fffaf1f5,#efe2ccf5);color:#765d3e;box-shadow:0 8px 24px #49361c25;backdrop-filter:blur(10px);font:11px 'Playfair Display',serif;letter-spacing:.08em}
+.music-control.show{display:flex;animation:fade .6s ease}
+.music-disc{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#6b3442;color:#fff5e6;font-size:14px}
+.music-control.playing .music-disc{animation:musicPulse 2.2s ease-in-out infinite}
+@keyframes musicPulse{50%{box-shadow:0 0 0 6px #b4946030;transform:scale(1.04)}}
+#ytPlayer{position:fixed;width:200px;height:200px;right:-220px;bottom:0;opacity:.001;pointer-events:none;z-index:-1}
+@media(max-width:600px){.music-control{right:14px;bottom:14px;padding:9px 13px 9px 9px}}
+
 </style>
 </head>
 <body>
@@ -166,12 +176,20 @@ footer{padding:28px 15px;text-align:center;background:#efe3d1;color:#8a7658;font
  </div></section>
  <footer>MADE WITH LOVE FOR ILFA & FARZAN · 10 JANUARY 2027</footer>
 </main>
+<button class="music-control" id="musicControl" type="button" aria-label="Play wedding nasheed" aria-pressed="false"><span class="music-disc" id="musicIcon">♫</span><span id="musicLabel">Play nasheed</span></button>
+<div id="ytPlayer" aria-hidden="true"></div>
 <button class="backtop" id="backtop" aria-label="Back to top">↑</button><div class="toast" id="toast" role="status"></div>
 <script>
 const $=id=>document.getElementById(id);
 function toast(message){const t=$('toast');t.textContent=message;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
 function petals(){const symbols=['✧','❀','✿','❧'];for(let i=0;i<24;i++){const p=document.createElement('span');p.className='petal';p.textContent=symbols[Math.floor(Math.random()*symbols.length)];p.style.left=Math.random()*100+'vw';p.style.animationDuration=(4+Math.random()*4)+'s';p.style.animationDelay=(Math.random()*1.5)+'s';p.style.fontSize=(12+Math.random()*15)+'px';document.body.appendChild(p);setTimeout(()=>p.remove(),9500)}}
-$('openInvite').addEventListener('click',()=>{const c=$('cover');c.classList.add('opening');petals();setTimeout(()=>{c.style.display='none';$('site').classList.add('visible');window.scrollTo({top:0,behavior:'smooth'});},900)});
+let musicPlayer=null,musicReady=false,musicPlaying=false;
+function setMusicState(playing){musicPlaying=playing;$('musicControl').classList.toggle('playing',playing);$('musicIcon').textContent=playing?'Ⅱ':'♫';$('musicLabel').textContent=playing?'Pause nasheed':'Play nasheed';$('musicControl').setAttribute('aria-label',playing?'Pause wedding nasheed':'Play wedding nasheed');$('musicControl').setAttribute('aria-pressed',String(playing))}
+function startNasheed(){if(musicReady&&musicPlayer){musicPlayer.playVideo();setMusicState(true)}else{toast('Tap the music button once it appears to begin the nasheed')}}
+$('musicControl').addEventListener('click',()=>{if(!musicReady||!musicPlayer){toast('The music is still loading — please try again');return}if(musicPlaying){musicPlayer.pauseVideo();setMusicState(false)}else{musicPlayer.playVideo();setMusicState(true)}});
+window.onYouTubeIframeAPIReady=function(){musicPlayer=new YT.Player('ytPlayer',{height:'200',width:'200',videoId:'ivrumxRUz_Y',playerVars:{autoplay:0,controls:0,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3},events:{onReady:function(){musicReady=true},onStateChange:function(event){if(event.data===YT.PlayerState.PLAYING)setMusicState(true);if(event.data===YT.PlayerState.PAUSED||event.data===YT.PlayerState.ENDED)setMusicState(false)},onError:function(){toast('The nasheed could not be embedded. Please open it on YouTube.')}}})};
+(function loadYouTubeAPI(){const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';const first=document.getElementsByTagName('script')[0];first.parentNode.insertBefore(tag,first)})();
+$('openInvite').addEventListener('click',()=>{const c=$('cover');c.classList.add('opening');petals();$('musicControl').classList.add('show');startNasheed();setTimeout(()=>{c.style.display='none';$('site').classList.add('visible');window.scrollTo({top:0,behavior:'smooth'});},900)});
 const target=new Date('2027-01-10T11:00:00+05:30').getTime();
 function tick(){let d=Math.max(0,target-Date.now());$('days').textContent=Math.floor(d/86400000);$('hours').textContent=String(Math.floor(d%86400000/3600000)).padStart(2,'0');$('minutes').textContent=String(Math.floor(d%3600000/60000)).padStart(2,'0');$('seconds').textContent=String(Math.floor(d%60000/1000)).padStart(2,'0')}
 tick();setInterval(tick,1000);
